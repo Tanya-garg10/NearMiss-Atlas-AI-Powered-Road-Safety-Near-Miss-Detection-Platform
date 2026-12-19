@@ -1,0 +1,6 @@
+{
+  "name": "NearMiss Atlas",
+  "description": "Detect the danger before the crash. AI-powered road safety intelligence platform for analysing pedestrian and two-wheeler conflict risks from video and live camera feeds.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
