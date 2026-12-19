@@ -4,8 +4,6 @@
 
 NearMiss Atlas is a road safety intelligence platform that analyses recorded road videos, built-in sample scenes, and live camera feeds to surface potential conflict events between pedestrians and two-wheelers — with explainable risk scoring, evidence snapshots, and exportable reports.
 
----
-
 ## Features
 
 - **Video analysis** — upload MP4 / WebM / MOV footage for frame-by-frame object detection, tracking, and conflict detection, with a playable annotated WebM output
