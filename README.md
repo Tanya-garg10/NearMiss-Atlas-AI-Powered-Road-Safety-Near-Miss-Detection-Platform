@@ -2,75 +2,95 @@
 
 **Detect the danger before the crash.**
 
-NearMiss Atlas is a road safety intelligence platform that analyses recorded road videos, sample road scenes, and live camera feeds to surface potential conflict events between pedestrians and two-wheelers.
+NearMiss Atlas is a road safety intelligence platform that analyses recorded road videos, built-in sample scenes, and live camera feeds to surface potential conflict events between pedestrians and two-wheelers — with explainable risk scoring, evidence snapshots, and exportable reports.
 
 ---
 
-## Live Architecture (Active Runtime)
+## Features
 
-Because this workspace runs in a Node.js + Vite container without Python OpenCV/Ultralytics preinstalled, the live interactive application runs **100% real computer vision and persistence** directly on the active stack:
+- **Video analysis** — upload MP4 / WebM / MOV footage for frame-by-frame object detection, tracking, and conflict detection, with a playable annotated WebM output
+- **Real-time webcam mode** — live bounding boxes, tracking IDs, and conflict alerts with graceful permission-error handling
+- **Built-in sample scenes** — photorealistic Indian road scenarios runnable immediately through real inference
+- **Explainable Conflict Events explorer** — risk/type/zone/search filters, JPEG evidence snapshots, and TTC/PET uncertainty notes
+- **Risk Heatmap** — interactive video-coordinate heatmap (clearly separated from geographic maps) with zone breakdown
+- **Conflict Zone editor** — draw and persist polygon zones in SQLite
+- **Reports** — CSV and executive PDF export with monocular camera disclaimers
+- **Persistence** — Express + Node SQLite backend; every event, snapshot, and detection is stored — zero hardcoded analytics
 
-- **Frontend**: React 19, Vite, TypeScript, Tailwind CSS v4, Recharts
-- **Real Object Detection**: TensorFlow.js + pretrained **COCO-SSD** (`person`, `motorcycle`, `bicycle`, `car`, `bus`, `truck`) running directly in the browser for uploaded MP4/WebM videos, built-in Indian road sample scenes, and live webcam feeds
-- **Multi-Object Tracking**: Two-stage **ByteTrack-inspired** tracker (`src/vision/tracker.ts`) with constant-velocity prediction, occlusion recovery buffer, and trajectory histories
-- **Conflict Intelligence Engine**: Explainable risk engine (`src/vision/conflictEngine.ts`) computing uncalibrated image-coordinate proximity, convergence-gated TTC, sequential zone-crossing PET, sudden heading-delta indicators, and plain-language alert reasons
-- **Backend & Storage**: Express (`server.ts`) + **Node SQLite** (`data/nearmiss_atlas.sqlite`) storing analysis jobs, conflict events, JPEG frame evidence snapshots, heatmap detection coordinates, polygon conflict zones, and settings
-- **Reports**: Real RFC-4180 CSV export (`/api/reports/export/csv`) and downloadable executive PDF export (`jspdf` + `jspdf-autotable`)
+## Tech Stack
 
-## Local Python Reference Backend (`backend/`)
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Vite, TypeScript, Tailwind CSS v4, Recharts |
+| Detection | TensorFlow.js + pretrained COCO-SSD (`person`, `motorcycle`, `bicycle`, `car`, `bus`, `truck`) |
+| Tracking | ByteTrack-inspired multi-object tracker (constant-velocity prediction, occlusion recovery, trajectory history) |
+| Backend | Express (`server.ts`) + Node SQLite (`data/nearmiss_atlas.sqlite`) |
+| Reports | CSV export + PDF via `jspdf` / `jspdf-autotable` |
 
-For local CPU/GPU deployment with **Python + FastAPI + Ultralytics YOLOv8 + ByteTrack + OpenCV**, modular backend files are provided in `backend/`:
+## How It Works
 
-```
-backend/
-├── requirements.txt
-└── app/
-    ├── main.py
-    ├── detection/yolo_detector.py
-    ├── conflict_engine/analyzer.py
-    └── database/db.py
-```
+1. **Detect** — COCO-SSD runs in the browser on each video frame (or live webcam stream)
+2. **Track** — a two-stage tracker assigns stable IDs and maintains trajectory histories across frames
+3. **Analyse** — the conflict engine computes proximity, convergence-gated TTC, sequential zone-crossing PET, and heading-change indicators, each with plain-language alert reasons
+4. **Review** — events land in the explorer with evidence frames, filters, and risk scores
+5. **Report** — export filtered events as CSV or an executive PDF
 
-### Run the Live Full-Stack Web App
+## Quick Start
+
 ```bash
 npm install
 npm run dev
 # Opens on http://localhost:3000
 ```
 
-### Run the Optional Local Python Backend
+Copy `.env.example` to `.env` and fill in your values if you use optional integrations.
+
+## Project Structure
+
+```
+├── server.ts                  # Express API + SQLite persistence
+├── src/
+│   ├── pages/                 # Landing, Dashboard, Video Analysis,
+│   │                          #   Heatmap, Conflict Events, Reports, Settings
+│   ├── vision/                # detector.ts, tracker.ts, conflictEngine.ts,
+│   │                          #   videoProcessor.ts, overlayRenderer.ts
+│   ├── services/              # API client, PDF exporter
+│   └── types/                 # Shared TypeScript types
+├── backend/                   # Optional Python reference backend
+│   └── app/
+│       ├── detection/yolo_detector.py
+│       ├── conflict_engine/analyzer.py
+│       └── database/db.py
+└── docs/architecture.md       # Architecture notes
+```
+
+## Optional Python Backend
+
+For local CPU/GPU deployment with **Python + FastAPI + Ultralytics YOLOv8 + ByteTrack + OpenCV**:
+
 ```bash
 cd backend
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
----
+## Measurement Limitations
 
-## Implemented Features vs Planned Extensions
+Single-camera, uncalibrated footage has real constraints — please read these before interpreting results:
 
-### Implemented (Working Today)
-- Landing page with problem/solution, pipeline walkthrough, and honest measurement caveats
-- Upload MP4/WebM/MOV video → frame-by-frame COCO-SSD detection → ByteTrack-style ID tracking → conflict detection → playable & downloadable annotated WebM output
-- Built-in photorealistic Indian road sample scenes runnable immediately through real COCO-SSD inference
-- Live browser webcam mode with real-time bounding boxes, tracking IDs, conflict alerts, session persistence, and graceful permission-error handling
-- Explainable Conflict Events explorer with risk/type/zone/search filters, JPEG evidence snapshots, and TTC/PET uncertainty notes
-- Interactive video-coordinate Risk Heatmap (clearly separated from geographic maps) with background reference frame selector and zone breakdown
-- Interactive polygon Conflict Zone editor persisted in SQLite
-- CSV and PDF report export with monocular camera disclaimers
-- Real Express + SQLite persistence (`data/nearmiss_atlas.sqlite`) — zero hardcoded analytics
+1. **No metric scale** — distances are reported in normalised frame-diagonal fraction and pixels, not metres; speeds are not real-world km/h.
+2. **Not confirmed incidents** — flagged events are *potential* conflicts, not confirmed collisions or true near misses. Human review of stored snapshots is required.
+3. **Conditional metrics** — TTC is only reported when tracked relative velocities show active convergence within a 0.1–10s window; PET is only reported when distinct road users exit and enter the same configured polygon zone sequentially.
 
-### Planned / Future Scope
-- Camera homography calibration for metric speed (km/h) and distance (metres) estimation
+## Roadmap
+
+- Camera homography calibration for metric speed and distance estimation
 - Fine-tuned Indian road dataset weights (auto-rickshaws, e-rickshaws, cattle, mixed encroachments)
-- Connecting the frontend directly to the optional local Python YOLOv8 + FastAPI backend endpoint via environment config
+- Direct frontend ↔ local Python YOLOv8 + FastAPI backend integration via environment config
 - Multi-camera intersection stitching and geographic Leaflet corridor maps once GPS coordinates are attached
 
----
+## License
 
-## Measurement Limitations
-1. Single-camera uncalibrated CCTV/dashcam footage cannot yield accurate real-world metres or speeds. All distances are reported in normalised frame-diagonal fraction and pixels.
-2. Potential conflict indicators are **not confirmed collisions or true near misses**; human review of stored snapshots and timestamps is required.
-3. TTC is reported only when tracked relative velocities show active convergence within a 0.1–10s window; PET is reported only when distinct road users exit and enter the same configured polygon zone sequentially.
+MIT
